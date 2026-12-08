@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyGlow — Romantic Drone Light Show Studio</title>
+  <meta name="description" content="Simulate a cinematic nighttime drone light show in your browser. Transform thousands of glowing LED drones into 3D spheres, uploaded images, personalized messages, and a grand finale." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Full-Viewport Night Sky & Drone Simulation Canvas -->
+  <canvas id="skyCanvas" aria-label="SkyGlow 3D Drone Light Show Canvas"></canvas>
+
+  <!-- Global Drag & Drop Overlay -->
+  <div id="dropOverlay" class="drop-overlay" aria-hidden="true">
+    <div class="drop-overlay-card">
+      <div class="drop-icon">✦</div>
+      <h2>Drop Image Into the Night Sky</h2>
+      <p>Your photo will be transformed into thousands of glowing aerial drones</p>
+    </div>
+  </div>
+
+  <!-- Studio UI Layer -->
+  <div id="studioUI" class="studio-ui">
+    <!-- Top Minimalist HUD -->
+    <header class="top-hud">
+      <div class="brand-cluster">
+        <button id="togglePanelBtn" class="icon-btn" title="Toggle Studio Panel" aria-label="Toggle Studio Panel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="15" y2="12" />
+            <line x1="3" y1="18" x2="18" y2="18" />
+          </svg>
+        </button>
+        <div class="brand-mark">
+          <span class="brand-dot"></span>
+          <div class="brand-text">
+            <span class="brand-name">SKYGLOW</span>
+            <span class="brand-sub">DRONE STUDIO</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="telemetry-pill" aria-live="polite">
+        <span class="telemetry-item"><strong id="hudActLabel">ACT I</strong> <span id="hudActName">Celestial Sphere</span></span>
+        <span class="telemetry-sep"></span>
+        <span class="telemetry-item"><span id="hudDroneCount">3,600</span> DRONES</span>
+        <span class="telemetry-sep"></span>
+        <span class="telemetry-item mono"><span id="hudFps">60</span> FPS</span>
+      </div>
+
+      <div class="hud-actions">
+        <button id="shareShowBtn" class="hud-btn accent" title="Create Shareable Show Link">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+          </svg>
+          <span class="btn-label">Share</span>
+        </button>
+
+        <button id="audioToggleBtn" class="hud-btn" title="Toggle Ambient Soundscape" aria-pressed="false">
+          <svg class="icon-sound-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+          <svg class="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <span class="btn-label">Audio</span>
+        </button>
+
+        <button id="snapshotBtn" class="hud-btn" title="Capture Show Frame (PNG)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          <span class="btn-label">Capture</span>
+        </button>
+
+        <button id="cinemaModeBtn" class="hud-btn" title="Cinema Mode (Hide UI — Press H)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span class="btn-label">Cinema</span>
+        </button>
+
+        <button id="fullscreenBtn" class="icon-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9" />
+            <polyline points="9 21 3 21 3 15" />
+            <line x1="21" y1="3" x2="14" y2="10" />
+            <line x1="3" y1="21" x2="10" y2="14" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Left Studio Drawer -->
+    <aside id="studioPanel" class="studio-panel" aria-label="Show Control Studio">
+      <nav class="studio-tabs five-tabs" role="tablist">
+        <button class="studio-tab active" data-tab="director" role="tab" aria-selected="true">Acts</button>
+        <button class="studio-tab" data-tab="image" role="tab" aria-selected="false">Image</button>
+        <button class="studio-tab" data-tab="message" role="tab" aria-selected="false">Message</button>
+        <button class="studio-tab" data-tab="music" role="tab" aria-selected="false">Music</button>
+        <button class="studio-tab" data-tab="atmosphere" role="tab" aria-selected="false">Studio</button>
+      </nav>
+
+      <div class="studio-body">
+        <!-- TAB 1: SHOW ACTS & DIRECTOR -->
+        <section id="tab-director" class="tab-pane active" role="tabpanel">
+          <div class="panel-section">
+            <div class="section-header">
+              <span class="section-title">Choreography Sequence</span>
+              <label class="toggle-chip" title="Automatically advance through all 5 acts">
+                <input type="checkbox" id="autoSequenceToggle" checked />
+                <span>Auto-Play</span>
+              </label>
+            </div>
+            <div class="act-list" id="actList">
+              <button class="act-card active" data-act="0">
+                <span class="act-num">01</span>
+                <div class="act-meta">
+                  <strong>Celestial Sphere</strong>
+                  <small>Swarm launch &amp; rotating 3D orb</small>
+                </div>
+                <span class="act-pulse"></span>
+              </button>
+              <button class="act-card" data-act="1">
+                <span class="act-num">02</span>
+                <div class="act-meta">
+                  <strong>Memory Portrait</strong>
+                  <small>Uploaded image or sky art</small>
+                </div>
+                <span class="act-pulse"></span>
+              </button>
+              <button class="act-card" data-act="2">
+                <span class="act-num">03</span>
+                <div class="act-meta">
+                  <strong>Eternal Heart</strong>
+                  <small>Glowing heart &amp; casual note</small>
+                </div>
+                <span class="act-pulse"></span>
+              </button>
+              <button class="act-card" data-act="3">
+                <span class="act-num">04</span>
+                <div class="act-meta">
+                  <strong>Sky Dedication</strong>
+                  <small>Personalized name &amp; message</small>
+                </div>
+                <span class="act-pulse"></span>
+              </button>
+              <button class="act-card" data-act="4">
+                <span class="act-num">05</span>
+                <div class="act-meta">
+                  <strong>Grand Finale</strong>
+                  <small>Blooming bouquet &amp; sky fireworks</small>
+                </div>
+                <span class="act-pulse"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-header">
+              <span class="section-title">Color Palette</span>
+            </div>
+            <div class="palette-grid" id="paletteGrid">
+              <button class="palette-swatch active" data-palette="romantic" title="Romantic Rose & Gold">
+                <span class="swatch-dots">
+                  <i style="background:#fb7185"></i>
+                  <i style="background:#fbbf24"></i>
+                  <i style="background:#a78bfa"></i>
+                </span>
+                <span>Rose &amp; Gold</span>
+              </button>
+              <button class="palette-swatch" data-palette="dubai" title="Dubai Midnight Gold">
+                <span class="swatch-dots">
+                  <i style="background:#fde68a"></i>
+                  <i style="background:#f59e0b"></i>
+                  <i style="background:#ffffff"></i>
+                </span>
+                <span>Midnight Gold</span>
+              </button>
+              <button class="palette-swatch" data-palette="aurora" title="Aurora Violet">
+                <span class="swatch-dots">
+                  <i style="background:#c084fc"></i>
+                  <i style="background:#38bdf8"></i>
+                  <i style="background:#f472b6"></i>
+                </span>
+                <span>Aurora</span>
+              </button>
+              <button class="palette-swatch" data-palette="celestial" title="Celestial Pearl">
+                <span class="swatch-dots">
+                  <i style="background:#f8fafc"></i>
+                  <i style="background:#93c5fd"></i>
+                  <i style="background:#fbcfe8"></i>
+                </span>
+                <span>Celestial</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-section compact">
+            <div class="control-row">
+              <div class="control-label">
+                <span>Hold Duration</span>
+                <span class="mono-val" id="holdDurationVal">11s</span>
+              </div>
+              <input type="range" id="holdDurationSlider" min="5" max="25" step="1" value="11" />
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: IMAGE TRANSFORMATION -->
+        <section id="tab-image" class="tab-pane" role="tabpanel">
+          <div class="panel-section">
+            <div class="section-header">
+              <span class="section-title">Upload Any Image</span>
+              <span class="hint-tag" id="imageStatusTag">Preset Active</span>
+            </div>
+
+            <label class="upload-zone" id="uploadZone" for="imageFileInput">
+              <input type="file" id="imageFileInput" accept="image/*" hidden />
+              <div class="upload-preview-wrap" id="uploadPreviewWrap">
+                <canvas id="imagePreviewCanvas" width="84" height="84"></canvas>
+              </div>
+              <div class="upload-copy">
+                <strong>Choose or Drop Photo</strong>
+                <span>PNG, JPG, WebP, SVG — silhouettes, portraits, couples, logos</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-header">
+              <span class="section-title">Curated Sky Art</span>
+            </div>
+            <div class="preset-art-grid" id="presetArtGrid">
+              <button class="art-chip active" data-art="rose">Blooming Rose</button>
+              <button class="art-chip" data-art="couple">Moonlight Couple</button>
+              <button class="art-chip" data-art="rings">Diamond Rings</button>
+              <button class="art-chip" data-art="skyline">Crescent Crown</button>
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-header">
+              <span class="section-title">Portrait Calibration</span>
+            </div>
+            <div class="field-group">
+              <label>Rendering Mode</label>
+              <div class="segmented-control" id="photoModeControl">
+                <button type="button" class="seg-btn active" data-mode="portrait">Sky Portrait</button>
+                <button type="button" class="seg-btn" data-mode="photo">LED Dots</button>
+                <button type="button" class="seg-btn" data-mode="sketch">Sketch</button>
+              </div>
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Dark Cutoff</span>
+                <span class="mono-val" id="imgThresholdVal">10</span>
+              </div>
+              <input type="range" id="imgThresholdSlider" min="0" max="120" step="2" value="10" />
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Sharpness / Edge</span>
+                <span class="mono-val" id="imgEdgeVal">55%</span>
+              </div>
+              <input type="range" id="imgEdgeSlider" min="0" max="100" step="5" value="55" />
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>3D Depth Relief</span>
+                <span class="mono-val" id="imgDepthVal">6</span>
+              </div>
+              <input type="range" id="imgDepthSlider" min="0" max="90" step="2" value="6" />
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="imgInvertToggle" />
+              <span>Invert brightness (best for dark ink on white paper)</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- TAB 3: PERSONALIZED HEART & DEDICATION -->
+        <section id="tab-message" class="tab-pane" role="tabpanel">
+          <div class="panel-section">
+            <div class="section-header">
+              <span class="section-title">Eternal Heart Note (Act 3)</span>
+              <span class="hint-tag">Heart</span>
+            </div>
+
+            <div class="field-group">
+              <label for="heartLineTop">Top Line (Soft Script)</label>
+              <input type="text" id="heartLineTop" maxlength="24" value="hey, just because" placeholder="e.g. hey, just because" />
+            </div>
+
+            <div class="field-group">
+              <label for="heartLineBottom">Bottom Line (Highlight)</label>
+              <input type="text" id="heartLineBottom" maxlength="24" value="THOUGHT OF YOU :)" placeholder="e.g. THOUGHT OF YOU :)" />
+            </div>
+
+            <div class="control-row">
+              <div class="control-label">
+                <span>Heart Brightness</span>
+                <span class="mono-val" id="heartBrightnessVal">100%</span>
+              </div>
+              <input type="range" id="heartBrightnessSlider" min="50" max="150" step="5" value="100" />
+            </div>
+
+            <button type="button" id="applyHeartBtn" class="primary-btn">
+              <span>Form Heart Note in Sky</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-header">
+              <span class="section-title">Sky Dedication Text (Act 4)</span>
+            </div>
+
+            <div class="field-group">
+              <label for="dedicationName">Recipient Name / Headline</label>
+              <input type="text" id="dedicationName" maxlength="22" value="ELENA" placeholder="e.g. ELENA" />
+            </div>
+
+            <div class="field-group">
+              <label for="dedicationMessage">Romantic Message / Subtitle</label>
+              <input type="text" id="dedicationMessage" maxlength="44" value="FOREVER UNDER THIS SKY" placeholder="e.g. WILL YOU MARRY ME?" />
+            </div>
+
+            <div class="field-group">
+              <label>Typography Style</label>
+              <div class="segmented-control" id="fontStyleControl">
+                <button type="button" class="seg-btn active" data-font="editorial">Editorial</button>
+                <button type="button" class="seg-btn" data-font="modern">Modern</button>
+                <button type="button" class="seg-btn" data-font="script">Italic</button>
+              </div>
+            </div>
+
+            <button id="applyDedicationBtn" class="primary-btn">
+              <span>Form Message in Sky</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-header">
+              <span class="section-title">Quick Romantic Presets</span>
+            </div>
+            <div class="preset-msg-list">
+              <button class="msg-chip" data-name="HEY FAV" data-msg="THOUGHT THIS WOULD MAKE YOU SMILE :)">Hey Fav · Casual Smile :)</button>
+              <button class="msg-chip" data-name="JUST BECAUSE" data-msg="GLAD YOU'RE IN MY LIFE ✨">Just Because · Glad You're Here ✨</button>
+              <button class="msg-chip" data-name="ELENA" data-msg="FOREVER UNDER THIS SKY">Elena · Forever Under This Sky</button>
+              <button class="msg-chip" data-name="MY LOVE" data-msg="A THOUSAND STARS FOR YOU">My Love · A Thousand Stars</button>
+            </div>
+          </div>
+
+          <div class="panel-section compact">
+            <div class="section-header">
+              <span class="section-title">Send to Someone Special</span>
+            </div>
+            <button id="tabShareBtn" class="secondary-btn share-trigger-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+              <span>Create &amp; Copy Show Link</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- TAB 4: ROMANTIC MUSIC STUDIO -->
+        <section id="tab-music" class="tab-pane" role="tabpanel">
+          <div class="panel-section">
+            <div class="section-header">
+              <span class="section-title">Custom Song / Audio</span>
+              <span class="hint-tag" id="audioStatusTag">Built-in</span>
+            </div>
+
+            <label class="upload-zone audio-upload-zone" for="audioFileInput">
+              <input type="file" id="audioFileInput" accept="audio/*" hidden />
+              <div class="audio-badge-icon">♫</div>
+              <div class="upload-copy">
+                <strong id="audioTrackName">Choose MP3 / Audio Song</strong>
+                <span>MP3, WAV, M4A, OGG — plays synced with your show</span>
+              </div>
+            </label>
+
+            <div class="field-group">
+              <label for="audioUrlInput">Or Direct Audio Link (Included in Share Link)</label>
+              <input type="text" id="audioUrlInput" placeholder="https://example.com/romantic-song.mp3" />
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-header">
+              <span class="section-title">Built-in Sky Soundtracks</span>
+            </div>
+            <div class="preset-msg-list" id="musicPresetGrid">
+              <button type="button" class="art-chip active" data-music="piano">Moonlight Piano &amp; Pad</button>
+              <button type="button" class="art-chip" data-music="strings">Celestial Dream Strings</button>
+              <button type="button" class="art-chip" data-music="musicbox">Starlight Music Box</button>
+            </div>
+          </div>
+
+          <div class="panel-section compact">
+            <div class="control-row">
+              <div class="control-label">
+                <span>Music Volume</span>
+                <span class="mono-val" id="musicVolumeVal">75%</span>
+              </div>
+              <input type="range" id="musicVolumeSlider" min="0" max="100" step="5" value="75" />
+            </div>
+            <button type="button" id="tabAudioPlayBtn" class="primary-btn">
+              <span>Play / Toggle Music</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- TAB 5: STUDIO & ATMOSPHERE -->
+        <section id="tab-atmosphere" class="tab-pane" role="tabpanel">
+          <div class="panel-section">
+            <div class="section-header">
+              <span class="section-title">Swarm Engineering</span>
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Fleet Size</span>
+                <span class="mono-val" id="droneCountVal">3,600</span>
+              </div>
+              <input type="range" id="droneCountSlider" min="1500" max="6000" step="300" value="3600" />
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Flight Agility</span>
+                <span class="mono-val" id="agilityVal">1.0x</span>
+              </div>
+              <input type="range" id="agilitySlider" min="0.6" max="1.8" step="0.1" value="1.0" />
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Overall Sky Brightness</span>
+                <span class="mono-val" id="glowVal">1.0x</span>
+              </div>
+              <input type="range" id="glowSlider" min="0.5" max="1.6" step="0.1" value="1.0" />
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-header">
+              <span class="section-title">Environment &amp; Camera</span>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="waterReflectionToggle" checked />
+              <span>Waterfront shimmering reflection</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="skylineToggle" checked />
+              <span>Distant harbor skyline silhouette</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="cameraOrbitToggle" checked />
+              <span>Subtle cinematic camera drift</span>
+            </label>
+            <button id="resetCameraBtn" class="secondary-btn">Reset Camera Perspective (R)</button>
+          </div>
+
+          <div class="panel-section compact">
+            <div class="shortcuts-note">
+              <span><kbd>Space</kbd> Play/Pause</span>
+              <span><kbd>1</kbd>–<kbd>5</kbd> Jump Act</span>
+              <span><kbd>H</kbd> Cinema</span>
+              <span>Drag to Orbit · Scroll to Zoom</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Sticky Studio Save & Share Footer (Always Visible) -->
+      <div class="studio-footer">
+        <button type="button" id="saveShowBtn" class="secondary-btn studio-save-btn" title="Save show settings locally">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+            <polyline points="17 21 17 13 7 13 7 21" />
+            <polyline points="7 3 7 8 15 8" />
+          </svg>
+          <span>Save Show</span>
+        </button>
+        <button type="button" id="panelShareBtn" class="primary-btn studio-share-btn" title="Save & generate cross-device share link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+          </svg>
+          <span>Share Link</span>
+        </button>
+        <button type="button" id="resetDefaultsBtn" class="secondary-btn studio-reset-btn" title="Reset all settings back to factory defaults">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="1 4 1 10 7 10" />
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+          </svg>
+          <span>Reset to Default Settings</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Bottom Cinematic Transport & Timeline Bar -->
+    <footer class="bottom-bar">
+      <div class="transport-controls">
+        <button id="prevActBtn" class="transport-btn" title="Previous Act" aria-label="Previous Act">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="19 20 9 12 19 4 19 20" />
+            <line x1="5" y1="19" x2="5" y2="5" />
+          </svg>
+        </button>
+
+        <button id="playPauseBtn" class="transport-btn primary" title="Play / Pause Show (Space)" aria-label="Play or Pause">
+          <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+          <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4" />
+          </svg>
+        </button>
+
+        <button id="nextActBtn" class="transport-btn" title="Next Act" aria-label="Next Act">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 4 15 12 5 20 5 4" />
+            <line x1="19" y1="5" x2="19" y2="19" />
+          </svg>
+        </button>
+
+        <button id="restartShowBtn" class="transport-btn" title="Replay From Launch" aria-label="Replay From Launch">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="1 4 1 10 7 10" />
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="timeline-track" id="timelineTrack">
+        <div class="timeline-step active" data-act="0">
+          <div class="step-bar"><div class="step-fill"></div></div>
+          <span class="step-label">01 · Sphere</span>
+        </div>
+        <div class="timeline-step" data-act="1">
+          <div class="step-bar"><div class="step-fill"></div></div>
+          <span class="step-label">02 · Image</span>
+        </div>
+        <div class="timeline-step" data-act="2">
+          <div class="step-bar"><div class="step-fill"></div></div>
+          <span class="step-label">03 · Heart</span>
+        </div>
+        <div class="timeline-step" data-act="3">
+          <div class="step-bar"><div class="step-fill"></div></div>
+          <span class="step-label">04 · Message</span>
+        </div>
+        <div class="timeline-step" data-act="4">
+          <div class="step-bar"><div class="step-fill"></div></div>
+          <span class="step-label">05 · Finale</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Share Show Link Modal -->
+  <div id="shareModal" class="share-modal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle" aria-hidden="true">
+    <div class="share-card">
+      <div class="share-card-header">
+        <div>
+          <h2 id="shareModalTitle">Share Your SkyGlow Show</h2>
+          <p>Recipients see only the full-screen choreographed drone show — studio controls stay hidden.</p>
+        </div>
+        <button id="closeShareModalBtn" class="icon-btn" aria-label="Close Share Modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="shareSummary" class="share-summary"></div>
+
+      <div class="share-url-row">
+        <input id="shareUrlInput" type="text" readonly aria-label="Shareable Drone Show URL" />
+        <button id="copyShareUrlBtn" class="primary-btn share-copy-btn">Save &amp; Copy Link</button>
+      </div>
+
+      <p id="shareMetaNote" class="share-meta-note"></p>
+
+      <div class="share-card-footer">
+        <button id="previewViewerBtn" class="secondary-btn">Preview Recipient View</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Recipient / Viewer Mode Overlay (Only shown on shared links or preview) -->
+  <div id="viewerOverlay" class="viewer-overlay" aria-hidden="true">
+    <div class="viewer-top-pill">
+      <span class="brand-dot"></span>
+      <span id="viewerDedicatedTo">SKYGLOW · FOR ELENA</span>
+    </div>
+
+    <div class="viewer-bottom-bar">
+      <button id="viewerAudioBtn" class="hud-btn" aria-pressed="false">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+        </svg>
+        <span id="viewerAudioLabel">Enable Sound</span>
+      </button>
+      <button id="viewerReplayBtn" class="hud-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="1 4 1 10 7 10" />
+          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+        </svg>
+        <span>Replay Show</span>
+      </button>
+      <button id="viewerFullscreenBtn" class="icon-btn" title="Fullscreen" aria-label="Fullscreen">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9" />
+          <polyline points="9 21 3 21 3 15" />
+          <line x1="21" y1="3" x2="14" y2="10" />
+          <line x1="3" y1="21" x2="10" y2="14" />
+        </svg>
+      </button>
+      <button id="exitViewerPreviewBtn" class="hud-btn exit-preview-btn">
+        <span>Back to Studio</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Cinema Mode Exit Pill (shown only when UI is hidden) -->
+  <button id="exitCinemaBtn" class="exit-cinema-btn" title="Exit Cinema Mode (H)">
+    <span>Show Studio Controls</span>
+    <kbd>H</kbd>
+  </button>
+
+  <!-- Subtle Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
