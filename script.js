@@ -2713,6 +2713,8 @@
       };
 
       this.embeddedImageDataUrl = null;
+      this.isBundledDefaultImage = false;
+      this.hasStudioDraft = false;
       this.urlShareToken = this.extractUrlShareToken();
       if (this.urlShareToken) {
         this.state.autoSequence = true;
@@ -2721,7 +2723,7 @@
         // Synchronous parse for #show= if present; #zshow= is hydrated async in initShow()
         this.tryParsePlainShareSync();
       } else {
-        this.loadStudioDraft();
+        this.hasStudioDraft = this.loadStudioDraft();
       }
 
       this.cachedImageFormation = null;
@@ -2839,6 +2841,7 @@
         this.state.holdDuration = Math.max(5, Math.min(25, payload.h));
       }
       if (typeof payload.a === "string") this.state.activePresetArt = payload.a;
+      if (typeof payload.di === "boolean") this.isBundledDefaultImage = payload.di;
       if (payload.o && typeof payload.o === "object") {
         Object.assign(this.state.imgOptions, payload.o);
       }
@@ -2851,6 +2854,7 @@
       }
       if (typeof payload.au === "string") this.state.audioUrl = payload.au;
       if (typeof payload.img === "string" && payload.img.startsWith("data:image/")) {
+        this.isBundledDefaultImage = false;
         this.embeddedImageDataUrl = payload.img;
       }
 
@@ -2908,7 +2912,8 @@
           mu: this.state.musicPreset,
           mv: this.state.musicVolume,
           au: this.state.audioUrl,
-          img: this.compressCustomImageForLink(1200, 0.88),
+          di: this.isBundledDefaultImage,
+          img: this.isBundledDefaultImage ? null : this.compressCustomImageForLink(1200, 0.88),
         };
         localStorage.setItem(this.draftStorageKey, JSON.stringify(draft));
       } catch (_) {}
@@ -2919,7 +2924,7 @@
         const raw = localStorage.getItem(this.draftStorageKey);
         if (raw) {
           this.applyDecodedPayload(JSON.parse(raw));
-          return;
+          return true;
         }
         // Migrate saved photo & dedication from legacy v1 draft while upgrading to crisp Sky Portrait & 3,600 drones
         const legacyRaw = localStorage.getItem("skyglow_studio_draft_v1");
@@ -2933,9 +2938,11 @@
             }
             this.applyDecodedPayload(migrated);
             localStorage.setItem(this.draftStorageKey, JSON.stringify(migrated));
+            return true;
           }
         }
       } catch (_) {}
+      return false;
     }
 
     syncUIFromState() {
@@ -2970,7 +2977,10 @@
         b.classList.toggle("active", b.dataset.palette === this.state.paletteKey);
       });
       document.querySelectorAll("#artPresetGrid .art-chip").forEach((c) => {
-        c.classList.toggle("active", !this.embeddedImageDataUrl && c.dataset.art === this.state.activePresetArt);
+        c.classList.toggle(
+          "active",
+          !this.state.customImageElement && !this.embeddedImageDataUrl && c.dataset.art === this.state.activePresetArt
+        );
       });
       document.querySelectorAll("#musicPresetGrid .art-chip").forEach((c) => {
         c.classList.toggle("active", this.audio.mode !== "custom" && c.dataset.music === this.state.musicPreset);
@@ -3048,9 +3058,10 @@
         mu: this.state.musicPreset,
         mv: this.state.musicVolume,
         au: (document.getElementById("audioUrlInput").value || this.state.audioUrl || "").trim(),
+        di: this.isBundledDefaultImage,
       };
 
-      let compressedImg = this.compressCustomImageForLink(156, 0.62);
+      let compressedImg = this.isBundledDefaultImage ? null : this.compressCustomImageForLink(156, 0.62);
       if (compressedImg) {
         basePayload.img = compressedImg;
       }
@@ -3083,6 +3094,7 @@
       return {
         url,
         hasCustomPhoto: Boolean(compressedImg),
+        usesDefaultPhoto: this.isBundledDefaultImage,
       };
     }
 
@@ -3097,25 +3109,54 @@
       }
 
       if (this.embeddedImageDataUrl) {
-        await new Promise((resolve) => {
+        const loaded = await new Promise((resolve) => {
           const img = new Image();
           img.onload = () => {
             this.state.customImageElement = img;
-            resolve();
+            this.isBundledDefaultImage = false;
+            resolve(true);
           };
-          img.onerror = resolve;
+          img.onerror = () => resolve(false);
           img.src = this.embeddedImageDataUrl;
         });
-        document.getElementById("imageStatusTag").textContent = "Custom Photo";
+        if (loaded) {
+          document.getElementById("imageStatusTag").textContent = "Custom Photo";
+        } else {
+          this.embeddedImageDataUrl = null;
+          this.showToast("Saved photo couldn't be loaded");
+        }
       }
 
-      // Render initial curated preset art preview & prepare Act 2 cloud
+      if (!this.state.customImageElement && (this.isBundledDefaultImage || !this.hasStudioDraft)) {
+        await this.loadBundledDefaultImage();
+      }
+
+      this.syncUIFromState();
       await this.rebuildImageFormation(false);
 
       // Start on launchpad and launch into Act 1 Rotating 3D Sphere
       const launch = this.generator.generateLaunchpad(this.state.droneCount, this.palette);
       this.swarm.placeImmediate(launch);
       this.enterAct(0, true);
+    }
+
+    async loadBundledDefaultImage() {
+      const img = new Image();
+      const loaded = await new Promise((resolve) => {
+        img.onload = () => resolve(true);
+        img.onerror = () => resolve(false);
+        img.src = new URL("assets/20261030_103945.jpg", window.location.href).href;
+      });
+
+      if (!loaded) {
+        this.showToast("Default photo couldn't be loaded");
+        return false;
+      }
+
+      this.state.customImageElement = img;
+      this.isBundledDefaultImage = true;
+      document.getElementById("imageStatusTag").textContent = "Default Photo";
+      return true;
     }
 
     buildPortraitOverlay(source, worldW, worldH, centerY) {
@@ -3444,6 +3485,7 @@
           document.querySelectorAll("#artPresetGrid .art-chip").forEach((c) => c.classList.remove("active"));
           chip.classList.add("active");
           this.state.customImageElement = null;
+          this.isBundledDefaultImage = false;
           this.state.activePresetArt = chip.dataset.art;
           document.getElementById("imageStatusTag").textContent = "Preset Active";
           this.saveStudioDraft();
@@ -3705,6 +3747,7 @@
         const countChanged = defaults.droneCount !== this.state.droneCount;
         this.state = { ...defaults, actIndex: prevAct, playing: true };
         this.embeddedImageDataUrl = null;
+        this.isBundledDefaultImage = false;
         this.cachedPortraitOverlay = null;
         this.cachedImageFormation = null;
 
@@ -3724,7 +3767,7 @@
           this.swarm.agility = 1.0;
         }
 
-        document.getElementById("imageStatusTag").textContent = "Preset Active";
+        await this.loadBundledDefaultImage();
         this.resetCamera();
         this.syncUIFromState();
         await this.rebuildImageFormation(false);
@@ -3769,12 +3812,15 @@
         shareModal.classList.add("open");
         shareModal.setAttribute("aria-hidden", "false");
 
-        const { url, hasCustomPhoto } = await this.buildShareLink();
+        const { url, hasCustomPhoto, usesDefaultPhoto } = await this.buildShareLink();
         shareUrlInput.value = url;
 
-        const artLabel = hasCustomPhoto
-          ? "Custom Photo (Embedded)"
-          : this.state.activePresetArt.charAt(0).toUpperCase() + this.state.activePresetArt.slice(1);
+        let artLabel = this.state.activePresetArt.charAt(0).toUpperCase() + this.state.activePresetArt.slice(1);
+        if (hasCustomPhoto) {
+          artLabel = "Custom Photo (Embedded)";
+        } else if (usesDefaultPhoto) {
+          artLabel = "Default Portrait";
+        }
         const palLabel = this.state.paletteKey.charAt(0).toUpperCase() + this.state.paletteKey.slice(1);
 
         shareSummary.innerHTML = "";
@@ -3916,6 +3962,7 @@
         const img = new Image();
         img.onload = async () => {
           this.state.customImageElement = img;
+          this.isBundledDefaultImage = false;
           document.querySelectorAll("#artPresetGrid .art-chip").forEach((c) => c.classList.remove("active"));
           document.getElementById("imageStatusTag").textContent = "Custom Photo";
           this.saveStudioDraft();

@@ -18,6 +18,7 @@ SkyGlow is a single-page browser application that simulates a cinematic nighttim
   - Dedicated **Music** tab with 3 built-in synthesized romantic soundtracks (`Romantic Piano`, `Dreamy Strings`, `Starlight Box`), master volume control, custom audio file upload (`MP3`, `WAV`, `M4A`), and optional shareable direct audio URL (`mp3`/`ogg`) embedded in `#zshow=` links.
 - **Save Show & Shareable Cross-Device Link (Zero Backend)**
   - Always-visible **Save Show** and **Share Link** footer inside the Studio drawer (plus top HUD **Share**). Saves your draft in `localStorage` and encodes your dedication name, romantic message, color palette, timing, music preset/URL, preset art, or compressed uploaded photo (`deflate-raw` + WebP/JPEG) into a compact `#zshow=...` URL that works across laptops and mobile phones with no server or database.
+  - The bundled portrait in `assets/20261030_103945.jpg` is used by default and referenced by path in saved drafts and share links rather than recompressed into browser storage.
   - Recipients who open a shared link experience a locked, full-screen **Viewer Mode** with studio controls hidden, showing only the choreographed show transitions, audio toggle, fullscreen, and replay.
 - **Studio Controls & Atmosphere**
   - Interactive 3D camera orbit (drag) and zoom (scroll), plus optional subtle automatic camera drift.
