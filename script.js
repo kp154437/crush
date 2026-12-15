@@ -2908,7 +2908,7 @@
           mu: this.state.musicPreset,
           mv: this.state.musicVolume,
           au: this.state.audioUrl,
-          img: this.compressCustomImageForLink(160, 0.76),
+          img: this.compressCustomImageForLink(1200, 0.88),
         };
         localStorage.setItem(this.draftStorageKey, JSON.stringify(draft));
       } catch (_) {}
